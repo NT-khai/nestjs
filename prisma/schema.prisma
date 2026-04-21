@@ -1,0 +1,82 @@
+generator client {
+  provider     = "prisma-client-js"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+model categories {
+  category_id   Int      @id @default(autoincrement())
+  category_name String   @db.VarChar(100)
+  description   String?  @db.Text
+  places        places[]
+}
+
+model favorites {
+  favorite_id Int       @id @default(autoincrement())
+  user_id     Int?
+  place_id    Int?
+  created_at  DateTime? @default(now()) @db.Timestamp(0)
+  users       users?    @relation(fields: [user_id], references: [user_id], onDelete: NoAction, onUpdate: NoAction, map: "favorites_ibfk_1")
+  places      places?   @relation(fields: [place_id], references: [place_id], onDelete: NoAction, onUpdate: NoAction, map: "favorites_ibfk_2")
+
+  @@index([place_id], map: "place_id")
+  @@index([user_id], map: "user_id")
+}
+
+model places {
+  place_id    Int         @id @default(autoincrement())
+  name_place  String      @db.VarChar(100)
+  address     String?     @db.VarChar(255)
+  description String?     @db.Text
+  category_id Int?
+  user_id     Int?
+  created_at  DateTime?   @default(now()) @db.Timestamp(0)
+  favorites   favorites[]
+  categories  categories? @relation(fields: [category_id], references: [category_id], onDelete: NoAction, onUpdate: NoAction, map: "places_ibfk_1")
+  users       users?      @relation(fields: [user_id], references: [user_id], onDelete: NoAction, onUpdate: NoAction, map: "places_ibfk_2")
+  reviews     reviews[]
+
+  @@index([category_id], map: "category_id")
+  @@index([user_id], map: "user_id")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model reviews {
+  review_id  Int       @id @default(autoincrement())
+  place_id   Int?
+  user_id    Int?
+  rating     Int?
+  comment    String?   @db.Text
+  created_at DateTime? @default(now()) @db.Timestamp(0)
+  places     places?   @relation(fields: [place_id], references: [place_id], onDelete: NoAction, onUpdate: NoAction, map: "reviews_ibfk_1")
+  users      users?    @relation(fields: [user_id], references: [user_id], onDelete: NoAction, onUpdate: NoAction, map: "reviews_ibfk_2")
+
+  @@index([place_id], map: "place_id")
+  @@index([user_id], map: "user_id")
+}
+
+model users {
+  user_id     Int           @id @default(autoincrement())
+  username    String        @db.VarChar(50)
+  email       String        @unique(map: "email") @db.VarChar(100)
+  tendangnhap String        @db.VarChar(50)
+  matkhau     String        @db.VarChar(255)
+  status      users_status? @default(active)
+  role        users_role?   @default(user)
+  favorites   favorites[]
+  places      places[]
+  reviews     reviews[]
+}
+
+enum users_status {
+  active
+  inactive
+}
+
+enum users_role {
+  user
+  admin
+}
