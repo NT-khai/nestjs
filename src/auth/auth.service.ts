@@ -1,11 +1,16 @@
 import { PrismaService } from 'src/prisma/prisma.service';
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import {
+  Injectable,
+  UnauthorizedException,
+  NotFoundException,
+} from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as bryct from 'bcrypt';
 import { SignUpDto } from './dto/signUp.dto';
 import { PayloadDto } from './dto/payload.dto';
 import { Response } from 'express';
 import * as bcrypt from 'bcrypt';
+import { UpdateUserDto } from './dto/update-user.dto';
 @Injectable()
 export class AuthService {
   constructor(
@@ -45,6 +50,9 @@ export class AuthService {
 
     if (!user) {
       throw new UnauthorizedException('Tên Đăng Nhập Không Tồn Tại');
+    }
+    if (user?.status === 'inactive') {
+      throw new UnauthorizedException('Nguoi Dung Ngung Hoat Dong');
     }
     const checkMatKhau = await bryct.compare(matkhau, user.matkhau);
 
@@ -108,5 +116,25 @@ export class AuthService {
     if (user?.status === 'active') {
       return user;
     }
+  }
+
+  async update(user_id: number, body: UpdateUserDto) {
+    const user = await this.prisma.users.findFirst({ where: { user_id } });
+    if (!user) throw new NotFoundException('User không tồn tại');
+
+    // Nếu có yêu cầu đổi mật khẩu
+    if (body.oldPassword && body.newPassword) {
+      const isMatch = await bcrypt.compare(body.oldPassword, user.matkhau);
+      if (!isMatch) throw new UnauthorizedException('Mật khẩu cũ không đúng');
+
+      body.matkhau = await bcrypt.hash(body.newPassword, 10);
+      delete body.oldPassword;
+      delete body.newPassword;
+    }
+
+    return this.prisma.users.update({
+      where: { user_id },
+      data: body,
+    });
   }
 }

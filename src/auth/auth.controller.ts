@@ -7,6 +7,7 @@ import {
   UseGuards,
   Res,
   Get,
+  Patch,
 } from '@nestjs/common';
 import { AuthService } from './auth.service';
 import { SignUpDto } from './dto/signUp.dto';
@@ -15,6 +16,7 @@ import { UserResponseDto } from './dto/user-responseDto';
 import { AuthGuard } from '@nestjs/passport';
 import { type Response, type Request } from 'express';
 import { PayloadDto } from './dto/payload.dto';
+import { UpdateUserDto } from './dto/update-user.dto';
 
 @Controller('Auth')
 export class AuthController {
@@ -60,6 +62,16 @@ export class AuthController {
     });
   }
 
+  @Post('Sign-Out')
+  async signOut(@Res() res: Response) {
+    // Xóa cookie access token và refresh token
+    res.clearCookie('acc_token', { httpOnly: true, sameSite: 'strict' });
+    res.clearCookie('ref_token', { httpOnly: true, sameSite: 'strict' });
+
+    // Có thể trả về thông báo
+    return res.status(200).json({ message: 'Đăng xuất thành công' });
+  }
+
   @Get('profile')
   @UseGuards(AuthGuard('jwt'))
   async profile(@Req() req: Request) {
@@ -68,6 +80,24 @@ export class AuthController {
     return {
       status: HttpStatus.OK,
       message: 'Trang Cá Nhân',
+      data: {
+        username: user?.username,
+        email: user?.email,
+        tendangnhap: user?.tendangnhap,
+        status: user?.status,
+        role: user?.role,
+      },
+    };
+  }
+
+  @Patch('Me')
+  @UseGuards(AuthGuard('jwt'))
+  async update(@Req() req: Request, @Body() data: UpdateUserDto) {
+    const payload = req.user as PayloadDto;
+    const user = await this.auth.update(payload.user_id, data);
+    return {
+      status: HttpStatus.OK,
+      message: 'Cap Nhat Thanh Cong',
       data: {
         username: user?.username,
         email: user?.email,
