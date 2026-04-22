@@ -35,6 +35,7 @@ export class AuthController {
   @Post('Sign-In')
   @UseGuards(AuthGuard('local'))
   async signIn(@Req() req: Request, @Res() res: Response) {
+    console.log(req);
     // đăng nhập
     const { acc_token, ref_token } = await this.auth.signIn(
       req.user as PayloadDto,
@@ -81,6 +82,7 @@ export class AuthController {
       status: HttpStatus.OK,
       message: 'Trang Cá Nhân',
       data: {
+        user_id: user?.user_id,
         username: user?.username,
         email: user?.email,
         tendangnhap: user?.tendangnhap,
@@ -99,6 +101,7 @@ export class AuthController {
       status: HttpStatus.OK,
       message: 'Cap Nhat Thanh Cong',
       data: {
+        user_id: user?.user_id,
         username: user?.username,
         email: user?.email,
         tendangnhap: user?.tendangnhap,
